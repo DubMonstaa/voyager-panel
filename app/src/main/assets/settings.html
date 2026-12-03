@@ -101,7 +101,7 @@
       <p class="note">The app opens the first printer in the list that answers, so a printer that is switched off doesn't block the panel. Inside Voyager, its own printer menu switches between printers.</p>
       <div class="list" id="list"></div>
       <div class="add">
-        <input class="inp" id="addr" placeholder="Address, e.g. 192.168.1.50 (port 1977 is added)" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" />
+        <input class="inp" id="addr" placeholder="Address, e.g. 192.168.1.50 or printer.local" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" />
         <button class="btn" id="addBtn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add
         </button>
@@ -139,7 +139,8 @@
 
 <script>
   // The app's side is window.Panel (a JavascriptInterface): state(), normalize(a), check(a), find(), save(json), cancel().
-  // It answers check() and find() by calling window.onCheck(address, ok) and window.onFound(json).
+  // It answers check() and find() by calling window.onCheck(address, ok) and window.onFound(json); check() may
+  // first call window.onMoved(old, new) when the printer's Voyager is now on port 80.
   const P = window.Panel;
   const st = JSON.parse(P.state());
   const urls = st.urls.slice();
@@ -182,6 +183,15 @@
     delete reach[u];
     P.check(u);
   }
+  // the app found Voyager on the printer's plain address (port 80) instead of port 1977: the entry moves there
+  window.onMoved = (from, to) => {
+    const i = urls.indexOf(from);
+    if (i < 0) return;
+    if (urls.includes(to)) urls.splice(i, 1);
+    else urls[i] = to;
+    delete reach[from];
+    render();
+  };
   window.onCheck = (u, ok) => {
     reach[u] = !!ok;
     render();
@@ -233,7 +243,7 @@
       }
     }
     $('findMsg').textContent = !list.length
-      ? 'No Voyager found on port 1977. Type the address instead.'
+      ? 'No Voyager found on this network (ports 80 and 1977). Type the address instead.'
       : `Found ${list.length}` + (added < list.length ? ` (${added} new)` : '') + (urls.length > 1 ? '. Put the one to open first at the top.' : '.');
     render();
   };

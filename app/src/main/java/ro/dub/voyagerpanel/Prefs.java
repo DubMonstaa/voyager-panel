@@ -34,6 +34,24 @@ final class Prefs {
         return out;
     }
 
+    /** Replaces the address list (the other settings stay). */
+    void setUrls(List<String> list) {
+        StringBuilder b = new StringBuilder();
+        for (String u : list) b.append(u).append('\n');
+        sp.edit().putString("urls", b.toString()).apply();
+    }
+
+    /**
+     * Voyager moved to port 80 (made the printer's main page): for an address on Voyager's own port whose plain
+     * address (port 80) now has Voyager, that plain address; otherwise null. Network: call it off the main thread.
+     */
+    static String movedToPort80(String url) {
+        String suffix = ":" + DEFAULT_PORT;
+        if (url == null || !url.startsWith("http://") || !url.endsWith(suffix)) return null;
+        String plain = url.substring(0, url.length() - suffix.length());
+        return Finder.isVoyager(plain) ? plain : null;
+    }
+
     /** The preferred (first) address, or null when there is none yet. */
     String url() {
         List<String> l = urls();

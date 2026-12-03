@@ -238,6 +238,7 @@ public class MainActivity extends Activity {
         }
         if (base == null && offline.getVisibility() != View.VISIBLE) showOffline(true, "Looking for a printer…");
         io.execute(() -> {
+            movePorts(list);
             String found = null;
             for (String u : list) {
                 if (u.equals(skip)) continue;
@@ -262,6 +263,27 @@ public class MainActivity extends Activity {
                 openBase(f);
             });
         });
+    }
+
+    /**
+     * Once per start: saved addresses on port 1977 whose printer now has Voyager on port 80 (it was made the
+     * printer's main page, and 1977 may serve nothing or an old copy) move to the plain address. Changes the list in
+     * place and saves it. Runs on the io thread.
+     */
+    private boolean portsMoved = false;
+
+    private void movePorts(List<String> list) {
+        if (portsMoved) return;
+        portsMoved = true;
+        boolean changed = false;
+        for (int i = 0; i < list.size(); i++) {
+            String moved = Prefs.movedToPort80(list.get(i));
+            if (moved == null) continue;
+            if (list.contains(moved)) list.remove(i--);
+            else list.set(i, moved);
+            changed = true;
+        }
+        if (changed) prefs.setUrls(new java.util.ArrayList<>(list));
     }
 
     private void openBase(String address) {

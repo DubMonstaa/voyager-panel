@@ -23,14 +23,15 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Finds Voyager on the tablet's local network: every address of the network the tablet is on (its /24, the
- * usual home network) is tried on Voyager's port, and those that answer with Voyager's page are kept.
- * Blocking, a few seconds: call it off the main thread.
+ * usual home network) is tried on port 80 (where Voyager is when it was made the printer's main page) and on
+ * Voyager's own port 1977, and those that answer with Voyager's page are kept. A printer with Voyager on both
+ * is kept once, at port 80 (its plain address). Blocking, a few seconds: call it off the main thread.
  */
 final class Finder {
     private Finder() {
     }
 
-    static List<String> find(int port) {
+    static List<String> find() {
         Set<String> prefixes = new LinkedHashSet<>();   // "192.168.0." for each local IPv4 network
         try {
             Enumeration<NetworkInterface> ifs = NetworkInterface.getNetworkInterfaces();
@@ -54,8 +55,9 @@ final class Finder {
             for (int i = 1; i < 255; i++) {
                 final String host = prefix + i;
                 jobs.add(pool.submit(() -> {
-                    if (portOpen(host, port) && isVoyager("http://" + host + ":" + port))
-                        found.add("http://" + host + ":" + port);
+                    if (portOpen(host, 80) && isVoyager("http://" + host)) found.add("http://" + host);
+                    else if (portOpen(host, Prefs.DEFAULT_PORT) && isVoyager("http://" + host + ":" + Prefs.DEFAULT_PORT))
+                        found.add("http://" + host + ":" + Prefs.DEFAULT_PORT);
                 }));
             }
         }
@@ -93,7 +95,7 @@ final class Finder {
     }
 
     /** True when the page at this address is Voyager UI (its title or script names it). */
-    private static boolean isVoyager(String address) {
+    static boolean isVoyager(String address) {
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(address + "/").openConnection();

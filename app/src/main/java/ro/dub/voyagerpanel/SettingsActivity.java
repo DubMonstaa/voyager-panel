@@ -79,23 +79,36 @@ public class SettingsActivity extends Activity {
             }
         }
 
+        /** An address typed without a port: the plain address (port 80) when Voyager is there, else port 1977. */
         @JavascriptInterface
         public String normalize(String address) {
-            return Prefs.normalizeUrl(address);
+            String u = Prefs.normalizeUrl(address);
+            String typed = address == null ? "" : address.trim();
+            String hostPart = typed.contains("/") ? typed.substring(0, typed.indexOf('/')) : typed;
+            if (typed.matches("(?i)^https?://.*") || hostPart.contains(":")) return u;   // scheme or port typed: as is
+            String moved = Prefs.movedToPort80(u);
+            return moved != null ? moved : u;
         }
 
+        /** Checks an address; one on port 1977 whose printer now has Voyager on port 80 is moved there first. */
         @JavascriptInterface
         public void check(String address) {
             new Thread(() -> {
-                boolean ok = MainActivity.reachable(address);
-                js("onCheck(" + JSONObject.quote(address) + "," + ok + ")");
+                String a = address;
+                String moved = Prefs.movedToPort80(a);
+                if (moved != null) {
+                    js("onMoved(" + JSONObject.quote(a) + "," + JSONObject.quote(moved) + ")");
+                    a = moved;
+                }
+                boolean ok = MainActivity.reachable(a);
+                js("onCheck(" + JSONObject.quote(a) + "," + ok + ")");
             }).start();
         }
 
         @JavascriptInterface
         public void find() {
             new Thread(() -> {
-                List<String> found = Finder.find(Prefs.DEFAULT_PORT);
+                List<String> found = Finder.find();
                 js("onFound(" + new JSONArray(found) + ")");
             }).start();
         }

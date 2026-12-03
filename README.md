@@ -6,7 +6,7 @@ Voyager itself is loaded from your printers, the app adds what a browser tab can
 
 ## Install
 
-1. Install Voyager UI on your printer(s) (it serves on port 1977).
+1. Install Voyager UI on your printer(s) (it serves on port 1977, or on port 80 when you made it the printer's main page).
 2. Download the latest `VoyagerPanel-*.apk` from [Releases](../../releases) on the tablet and open it
    (Android asks once to allow installing apps from the browser or file manager).
 3. On first start, add your printers: **Find printers on this network**, or type an address.
@@ -15,9 +15,10 @@ New versions install over the old one.
 
 ## What it does
 
-- **Setup:** on first start, Settings opens. Type a printer's address (`192.168.1.50` is enough: Voyager's
-  port 1977 is added) or press **Find printers on this network**, which looks for Voyager on the tablet's
-  network. Several addresses can be listed, one per line, in order of preference.
+- **Setup:** on first start, Settings opens. Type a printer's address (`192.168.1.50` is enough: the app uses
+  port 80 when Voyager is the printer's main page there, otherwise Voyager's port 1977) or press **Find printers
+  on this network**, which looks for Voyager on both ports on the tablet's network. A saved address on port 1977
+  moves to the plain address by itself once the printer serves Voyager on port 80. Several addresses can be listed, one per line, in order of preference.
 - **Several printers:** every printer serves its own copy of Voyager. The app opens the first address that
   answers, so a printer that is switched off doesn't block the panel. If the open printer stops answering
   for about 30 seconds, the app moves to the next one that answers (can be turned off in Settings). Inside
